@@ -4,7 +4,7 @@ from database.models import Messanger
 from database.service import AsyncSess
 from websocket_man import manager
 from fastapi.middleware.cors import CORSMiddleware
-
+from api import main_router
 
 origins = [
     "http://127.0.0.1:8000",
@@ -20,7 +20,9 @@ app.add_middleware(
     allow_headers=["*"],
     allow_methods=["*"]
 )
-
+app.include_router(
+    main_router
+)
 @app.websocket('/ws/{username}')
 async def websocket_handle(
     websocket:WebSocket,

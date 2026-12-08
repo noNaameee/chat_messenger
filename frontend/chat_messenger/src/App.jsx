@@ -1,111 +1,126 @@
 import React, { useEffect, useState } from "react";
-import Message from "./components/message";
-import { useReducer } from "react";
-import axios from 'axios';
+import { useNavigate } from "react-router-dom";
+import Messanger from "./components/Messanger";
 
 export default function App() {
-  const [name,setName] = useState()
-  const [message,setMessage] = useState()
-  const [messages,setMessages] = useState([])
-  const [socket,setSocket] = useState()
-  const [isConnected,setisConnected] = useState(false)
-const connect = () =>{
-  const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/${name}`
-  )
-  socket.onmessage = (event) =>{
-    const data = event.data.split('-')
-    const username = data[0]
-    const message = data[1]
-    setMessages(prev=>[{username:username,message:message},...prev])
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!email.trim() || !password.trim()) {
+      setError("Пожалуйста, заполните email и пароль.");
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const response = await fetch("http://127.0.0.1:8000/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // обязательно для приёма и отправки кук
+        body: JSON.stringify({ email, password }),
+      });
+
+      if (!response.ok) {
+        const errData = await response.json().catch(() => null);
+        throw new Error(
+          errData?.detail || errData?.message || "Неверный email или пароль"
+        );
+      }
+
+      setIsAuthenticated(true);
+      navigate("/messenger", { replace: true });
+    } catch (err) {
+      setError(err.message || "Ошибка при входе.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isAuthenticated) {
+    return <Messanger />;
   }
 
-  axios.get('http://127.0.0.1:8000/get_messages')
-  .then(response=>{
-    const data = response.data
-    const messages = data.map(mess=>{
-      const data = mess.split('-')
-      const username = data[0]
-      const message = data[1]
-
-      return {username:username,message:message}
-    })
-    setMessages(messages)
-  })
-  setSocket(socket)
-  setisConnected(true)
-}
-const send_message = () =>{
-  socket.send(message)
-  setMessage('')
-}
-if(isConnected)
-{
   return (
-    <div className="flex h-screen items-center justify-center bg-slate-100 p-4">
-      <div className="flex h-[600px] w-full max-w-md flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-lg">
-        
-        {/* Шапка чата */}
-        <header className="flex items-center gap-3 border-b border-slate-200 bg-white px-4 py-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-600 font-semibold text-white">
-            C
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+      <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 space-y-6">
+        <div className="text-center">
+          <h2 className="text-2xl font-bold text-gray-900">Вход в аккаунт</h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Введите email и пароль для продолжения
+          </p>
+        </div>
+
+        {error && (
+          <div className="p-3 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg">
+            {error}
           </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5">
           <div>
-            <h1 className="text-sm font-semibold text-slate-800">Chat Group</h1>
-          </div>
-        </header>
-
-        {/* Пустая область для сообщений */}
-        <main className="flex-1 overflow-y-auto bg-slate-50 p-4">
-          {
-            messages.map(mess=><Message mess={mess} />)
-          }
-        </main>
-
-        {/* Поле ввода и кнопка внутри единого border */}
-        <footer className="border-t border-slate-200 bg-white p-3">
-          <div className="flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-            <input
-              value={message}
-              onChange={e=>setMessage(e.target.value)}
-              type="text"
-              placeholder="Напишите сообщение..."
-              className="flex-1 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
-            />
-            <button
-              onClick={send_message}
-              type="button"
-              className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
+            <label
+              htmlFor="email"
+              className="block text-sm font-medium text-gray-700 mb-1"
             >
-              Отправить
-            </button>
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
+              className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+            />
           </div>
-        </footer>
 
+          <div>
+            <label
+              htmlFor="password"
+              className="block text-sm font-medium text-gray-700 mb-1"
+            >
+              Пароль
+            </label>
+            <div className="relative">
+              <input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                className="w-full px-4 py-2.5 pr-20 border border-gray-300 rounded-lg text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute inset-y-0 right-3 flex items-center text-xs font-medium text-gray-500 hover:text-gray-700"
+              >
+                {showPassword ? "Скрыть" : "Показать"}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium rounded-lg shadow-sm transition cursor-pointer"
+          >
+            {isLoading ? "Вход..." : "Войти"}
+          </button>
+        </form>
       </div>
     </div>
   );
-}
-else{
-  return(
-    <div>
-        <h1>войти в чат</h1>
-      <div className="flex items-center gap-3 rounded-xl border border-slate-300 bg-slate-50 px-3 py-1.5 transition-all focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20">
-         <input
-              value={name}
-              onChange={e=>setName(e.target.value)}
-              type="text"
-              placeholder="Введите имя"
-              className="flex-1 bg-transparent text-sm text-slate-800 placeholder-slate-400 focus:outline-none"
-              />
-            <button
-            onClick={connect}
-            className="rounded-lg bg-blue-600 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:bg-blue-700"
-            >
-            Войти
-            </button>
-    </div>
-  </div>
-  )
-}
 }
