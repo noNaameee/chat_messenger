@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from "react";
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
+import React from "react";
 import axios from 'axios';
 import Message from "./message";
 
@@ -11,7 +11,7 @@ export default function App() {
   const [isConnected,setisConnected] = useState(false)
 const connect = () =>{
   const socket = new WebSocket(
-    `ws://127.0.0.1:8000/ws/${name}`
+    `ws://localhost:8000/ws/${name}`
   )
   socket.onmessage = (event) =>{
     const data = event.data.split('-')
@@ -20,7 +20,7 @@ const connect = () =>{
     setMessages(prev=>[{username:username,message:message},...prev])
   }
 
-  axios.get('http://127.0.0.1:8000/get_messages')
+  axios.get('http://localhost:8000/get_messages')
   .then(response=>{
     const data = response.data
     const messages = data.map(mess=>{

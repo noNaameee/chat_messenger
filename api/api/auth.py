@@ -6,11 +6,12 @@ from sqlalchemy import select
 from database.models import User
 from database.service import AsyncSess
 from shemas.user import UserShema
+from shemas.auth import settings
 
 auth_router = APIRouter()
 
 config = AuthXConfig()
-config.JWT_SECRET_KEY = 'MY-SECRET-KEY'
+config.JWT_SECRET_KEY = settings.JWT_SECRET_KEY
 config.JWT_ACCESS_COOKIE_NAME = 'my_access_token'
 config.JWT_TOKEN_LOCATION = ["cookies"]
 
