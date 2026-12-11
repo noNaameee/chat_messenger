@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Messanger from "./components/Messanger";
+import SignIn from "./components/user/signin";
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -9,6 +10,7 @@ export default function App() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [IssignIn,setIssignIn] = useState(false)
 
   const navigate = useNavigate();
 
@@ -26,7 +28,7 @@ export default function App() {
       const response = await fetch("http://localhost:8000/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        credentials: "include", // обязательно для приёма и отправки кук
+        credentials: "include",
         body: JSON.stringify({ email, password }),
       });
 
@@ -45,11 +47,17 @@ export default function App() {
       setIsLoading(false);
     }
   };
-
+  const signin = () =>{
+    setIssignIn(true)
+    navigate('/register',{replace:true})
+  }
   if (isAuthenticated) {
     return <Messanger />;
   }
-
+  if(IssignIn)
+  {
+    return <SignIn/>
+  }
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 px-4">
       <div className="max-w-md w-full bg-white rounded-2xl shadow-lg p-8 space-y-6">
@@ -109,6 +117,7 @@ export default function App() {
               >
                 {showPassword ? "Скрыть" : "Показать"}
               </button>
+              <a href=""></a>
             </div>
           </div>
 
@@ -119,6 +128,13 @@ export default function App() {
           >
             {isLoading ? "Вход..." : "Войти"}
           </button>
+        </form>
+        <form onSubmit={signin}>
+          <p>Еще не аккаунта ?
+            <button
+            type="submit"
+            >Зарегистрироваться</button>
+          </p>
         </form>
       </div>
     </div>
